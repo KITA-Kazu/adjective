@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>単語力クイズ</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background-color: #f4f7f6;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        .timer, .score {
+            font-size: 1.4em;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #e74c3c;
+        }
+        .score {
+            color: #27ae60;
+        }
+        .question-area {
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            background-color: #fdfdfd;
+        }
+        .question-text {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .options label {
+            display: block;
+            margin-bottom: 10px;
+            cursor: pointer;
+            padding: 10px 15px;
+            border: 1px solid #eee;
+            border-radius: 5px;
+            transition: background-color 0.2s ease;
+        }
+        .options label:hover {
+            background-color: #e8f0fe;
+        }
+        .options input[type="radio"] {
+            margin-right: 10px;
+        }
+        .buttons {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .buttons button {
+            padding: 12px 25px;
+            font-size: 1em;
+            margin: 0 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+        .buttons button:active {
+            transform: translateY(1px);
+        }
+        #startButton {
+            background-color: #3498db;
+            color: white;
+        }
+        #startButton:hover {
+            background-color: #2980b9;
+        }
+        #nextButton {
+            background-color: #2ecc71;
+            color: white;
+        }
+        #nextButton:hover {
+            background-color: #27ad60;
+        }
+        #hintButton {
+            background-color: #f39c12;
+            color: white;
+        }
+        #hintButton:hover {
+            background-color: #e67e22;
+        }
+        #translation-area {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #ecf0f1;
+            border: 1px solid #c9d2d4;
+            border-radius: 5px;
+            display: none; /* 初期状態では非表示 */
+            font-style: italic;
+            color: #555;
+        }
+        .result-area {
+            text-align: center;
+            font-size: 1.5em;
+            margin-top: 30px;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+        .result-area button {
+            margin-top: 20px;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        #review-area {
+            margin-top: 40px;
+            text-align: left;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #fdfdfd;
+        }
+        #review-area h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        .review-item {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #eee;
+        }
+        .review-item:last-child {
+            border-bottom: none;
+        }
+        .review-question {
+            font-weight: bold;
+            color: #34495e;
+        }
+        .review-answer {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        .review-translation {
+            color: #555;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>単語力クイズ</h1>
+        <div class="timer" id="timer">残り時間: 02:00</div>
+        <div class="score" id="score">スコア: 0</div>
+        <div class="question-area" id="question-area">
+            <div class="question-text" id="question-text">
+                クイズを開始するには「スタート」ボタンを押してください。
+            </div>
+            <div class="options" id="options">
+                <!-- 選択肢がここに挿入されます -->
+            </div>
+            <div id="translation-area">
+                <p><strong>和訳:</strong> <span id="translation-text"></span></p>
+            </div>
+        </div>
+        <div class="buttons">
+            <button id="startButton">スタート</button>
+            <button id="hintButton" class="disabled" disabled>ヒント (和訳)</button>
+            <button id="nextButton" class="disabled" disabled>次の問題</button>
+        </div>
+        <div class="result-area" id="result-area" style="display: none;">
+            <!-- 結果がここに表示されます -->
+        </div>
+        <div id="review-area" style="display: none;">
+            <h2>全問題の解答と解説</h2>
+            <div id="review-list">
+                <!-- 解説リストがここに挿入されます -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const originalQuestions = [
+            
+            {
+                question: "I couldn't find (　　) information about the college in the handbook.　（東北学院大）",
+                options: ["much", "an", "many", "some"],
+                answer: 0,
+                translation: "ハンドブックにはその大学に関する(多くの)情報が見つからなかった。",
+                type: "BLANK"
+            },
+            {
+                question: "I wanted to buy a new smartphone, but I didn't have (　　) money.　（岐阜聖徳学園大）",
+                options: ["no", "little", "few", "enough"],
+                answer: 3,
+                translation: "新しいスマートフォンを買いたかったが、(十分な)お金がなかった。",
+                type: "BLANK"
+            },
+            {
+                question: "If there's (　　) soup left, would you put it in the refrigerator?　（西南学院大）",
+                options: ["few", "some", "bit", "many"],
+                answer: 1,
+                translation: "(いくらか)スープが残っていたら、冷蔵庫に入れてくれますか？",
+                type: "BLANK"
+            },
+            {
+                question: "There were still (　　) people left at the party when I went home.　（芝浦工業大）",
+                options: ["a few", "few", "little", "a little"],
+                answer: 0,
+                translation: "私が家に帰るとき、パーティーにはまだ(数人の)人が残っていた。",
+                type: "BLANK"
+            },
+            {
+                question: "I need (　　) time to decide which university to apply to.　（南山大）",
+                options: ["a few", "any", "many", "a little"],
+                answer: 3,
+                translation: "どの大学に出願するか決めるのに(少しの)時間が必要だ。",
+                type: "BLANK"
+            },
+            {
+                question: "I am glad to hear that my son made (　　) mistakes in the examination.　（名城大）",
+                options: ["quite a few", "a few", "little", "few"],
+                answer: 3,
+                translation: "息子が試験で(ほとんど)間違いをしなかったと聞いて嬉しい。",
+                type: "BLANK"
+            },
+            {
+                question: "The house had (　　) furniture when we saw it.　（日本大）",
+                options: ["not many", "little", "a couple of", "few"],
+                answer: 1,
+                translation: "私たちがそれを見たとき、その家には(ほとんど)家具がなかった。",
+                type: "BLANK"
+            },
+            {
+                question: "I have been living in New York for (　　) of months.　（芝浦工業大）",
+                options: ["some", "a few", "several", "a couple"],
+                answer: 3,
+                translation: "私はニューヨークに(数ヶ月間)住んでいる。",
+                type: "BLANK"
+            },
+            {
+                question: "I have (　　) to do today.　（大阪産業大）",
+                options: ["a few work", "little works", "a lot of work", "much works"],
+                answer: 2,
+                translation: "今日やるべきことが(たくさんある)。",
+                type: "BLANK"
+            },
+            {
+                question: "Don't worry, we have (　　) of time.　（芝浦工業大）",
+                options: ["many", "more", "plenty", "much"],
+                answer: 2,
+                translation: "心配しないで、(十分な)時間があるよ。",
+                type: "BLANK"
+            },
+            {
+                question: "In some countries, a large (　　) of older cars still don't have air bags.　（愛知学院大）",
+                options: ["amount", "number", "member", "total"],
+                answer: 1,
+                translation: "いくつかの国では、古い車の(多くの)台数がいまだにエアバッグを装備していない。",
+                type: "BLANK"
+            },
+            {
+                question: "The company spent a great (　　) of money trying to fix the air-conditioning system.　（南山大）",
+                options: ["number", "figure", "deal", "total"],
+                answer: 2,
+                translation: "その会社はエアコンシステムを修理するために(多額の)お金を費やした。",
+                type: "BLANK"
+            },
+            {
+                question: " To our surprise, the factory only consumed a small (　　) of electricity.　（獨協医科大）",
+                options: ["part", "amount", "deal", "sum"],
+                answer: 1,
+                translation: "驚いたことに、その工場で消費される電力はごくわずかだった。",
+                type: "BLANK"
+            },
+            {
+                question: "He is (　　) of playing every kind of music from classical to pop.　（中央大）",
+                options: ["possible", "capable", "competent", "able"],
+                answer: 1,
+                translation: "彼はクラシックからポップまであらゆる種類の音楽を演奏(できる)。",
+                type: "BLANK"
+            },
+            {
+                question: "Is it (　　) for you to come to my office at 4 p.m.?　（摂南大）",
+                options: ["enable", "capable", "possible", "stable"],
+                answer: 2,
+                translation: "午後4時に私のオフィスに来ることはあなたにとって(可能)ですか？",
+                type: "BLANK"
+            },
+            {
+                question: "Please come and see me when (　　).　（杏林大）",
+                options: ["you are convenience", "it is convenience for you", "you are convenient", "it is convenient for you"],
+                answer: 3,
+                translation: "都合の良い時に私に会いに来てください。",
+                type: "BLANK"
+            },
+            {
+                question: "(　　) to work hard to succeed.　（中村学園大）",
+                options: ["You are needed", "It is necessary of you", "You are necessary", "It is necessary for you"],
+                answer: 3,
+                translation: "成功するためには懸命に働くことが(必要である)。",
+                type: "BLANK"
+            },
+            {
+                question: "The personality test shows that you and I are really (　　). （芝浦工業大）",
+                options: ["likelihood", "like", "alike", "likely"],
+                answer: 2,
+                translation: "性格テストによると、あなたと私は本当に(よく似ている)。",
+                type: "BLANK"
+            },
+            {
+                question: "Despite their name, some rare earth metals are (　　) in large quantities in the Earth's crust.　（関西学院大）",
+                options: ["represented", "represent", "present", "presented"],
+                answer: 2,
+                translation: "その名前にもかかわらず、いくつかの希土類金属は地殻に大量に(存在する)。",
+                type: "BLANK"
+            },
+            {
+                question: "When our team won the soccer game, I was (　　)!　（鹿児島大）",
+                options: ["so exciting", "more exciting", "so excited", "so excite"],
+                answer: 2,
+                translation: "私たちのチームがサッカーの試合に勝ったとき、私はとても(興奮した)！",
+                type: "BLANK"
+            },
+    
+            {
+                question: "Almost everyone thought that Mike's idea was terrible, but our boss found it (　　).　（明治大）",
+                options: ["interested", "interesting", "interest", "interests"],
+                answer: 1,
+                translation: "ほとんど誰もがマイクのアイデアはひどいと思ったが、私たちの上司はそれを(面白い)と感じた。",
+                type: "BLANK"
+            },
+            {
+                question: "The movie was so (　　) that I couldn't stay awake.　（摂南大）",
+                options: ["bore", "bored", "boredom", "boring"],
+                answer: 3,
+                translation: "その映画はとても(退屈で)、私は起きていられなかった。",
+                type: "BLANK"
+            },
+            {
+                question: "Kate felt (　　) with the lecture, since the professor was speaking too slowly.　（福岡大）",
+                options: ["boring", "interesting", "interested", "bored"],
+                answer: 3,
+                translation: "教授が話すのがあまりにも遅かったので、ケイトはその講義に(退屈した)。",
+                type: "BLANK"
+            },
+            {
+                question: "The news that the event will be cancelled is really (　　) to us all.　（福岡大）",
+                options: ["disappoint", "to disappoint", "disappointing", "disappointed"],
+                answer: 2,
+                translation: "イベントが中止になるというニュースは、私たち全員にとって本当に(残念だ)。",
+                type: "BLANK"
+            },
+            {
+                question: " I (　　) because I put my T-shirt on backward.　（成城大）",
+                options: ["was embarrassed", "embarrassed", "have embarrassed", "was embarrassing"],
+                answer: 0,
+                translation: "私はTシャツを後ろ前に着ているのがわかって(恥ずかしかった)。",
+                type: "BLANK"
+            },
+            {
+                question: "It's quite (　　) that you have already finished your assignment.　（亜細亜大）",
+                options: ["to be surprised", "surprised", "to be surprising", "surprising"],
+                answer: 3,
+                translation: "あなたがもう宿題を終えているなんて、まったく(驚きだ)。",
+                type: "BLANK"
+            },
+            {
+                question: "We apologize that some expressions in our advertisement were (　　) to the readers.　（福岡大）",
+                options: ["confusing", "confuse", "confused", "to confuse"],
+                answer: 0,
+                translation: "広告の一部表現が読者に(誤解を招く)ものだったことをお詫びいたします。",
+                type: "BLANK"
+            },
+            {
+                question: "Alice was (　　) to find out that she had passed the test. （愛知学院大）",
+                options: ["pleasant", "pleasure", "pleased", "pleasing"],
+                answer: 2,
+                translation: "アリスは試験に合格したことを知って(喜んだ)。",
+                type: "BLANK"
+            },
+            {
+                question: "He is the (　　) person we want to talk with about this matter.　（宮崎大）",
+                options: ["last", "least", "latter", "most"],
+                answer: 0,
+                translation: "彼はこの件について私たちが話したいと(一番思わない)人物だ。",
+                type: "BLANK"
+            },
+            {
+                question: "The population of Yokohama is (　　) than that of Nagoya.　（日本大）",
+                options: ["many more", "larger", "more many", "farther"],
+                answer: 1,
+                translation: "横浜の人口は名古屋よりも(多い)。",
+                type: "BLANK"
+            },
+            {
+                question: "Jeff didn't accept the job offer because of the (　　) salary.　（大学入試センター）",
+                options: ["weak", "inexpensive", "cheap", "low"],
+                answer: 3,
+                translation: "ジェフは(低い)給料のためにその仕事の申し出を受け入れなかった。",
+                type: "BLANK"
+            },
+            {
+                question: "Feel free to call me if you need (　　) information.　（日本大）",
+                options: ["as far", "the most", "the farthest", "further"],
+                answer: 3,
+                translation: "(さらに詳しい)情報が必要な場合は、遠慮なくお電話ください。",
+                type: "BLANK"
+            },
+            {
+                question: "Thomas is a smart dresser and always wears the (　　) fashions.　（学習院大）",
+                options: ["earliest", "latest", "most", "fastest"],
+                answer: 1,
+                translation: "トーマスはセンスの良い着こなしをする人で、いつも(最新の)ファッションを着ている。",
+                type: "BLANK"
+            },
+            {
+                question: "The (　　) half of the symphony was more beautiful than the former.　（関西学院大）",
+                options: ["latest", "later", "latter", "late"],
+                answer: 2,
+                translation: "交響曲の(後者の)半分は前者よりも美しかった。",
+                type: "BLANK"
+            },
+            {
+                question: "Jack was always kind and (　　) to his servants, and taught his children always to address them with \"please\" and \"thank you.\"　（中央大）",
+                options: ["considerate", "considerable", "considering", "consider"],
+                answer: 0,
+                translation: "ジャックは召使たちにいつも親切で(思いやりがあり)、子供たちには常に「please」と「thank you」を使って話しかけるように教えた。",
+                type: "BLANK"
+            },
+            {
+                question: "These days gasoline prices remain very high, and so (　　) cars are getting more and more popular.　（鎌倉女子大）",
+                options: ["economic", "expensive", "economical", "explosive"],
+                answer: 2,
+                translation: "最近ガソリン価格は非常に高いままであり、そのため(経済的な)車がますます人気を集めている。",
+                type: "BLANK"
+            },
+            {
+                question: "Although \"Titanic\" was very expensive to make, it is one of the most (　　) films ever made.　（名城大）",
+                options: ["successful", "successional", "successive", "succeeding"],
+                answer: 0,
+                translation: "「タイタニック」は製作費が非常に高かったにもかかわらず、これまで作られた映画の中で最も(成功した)作品の一つだ。",
+                type: "BLANK"
+            },
+            {
+                question: "Most (　　) creatures in the sea are affected by pollution. （東北芸術工科大）",
+                options: ["living", "alive", "livable", "lived"],
+                answer: 0,
+                translation: "海のほとんどの(生きている)生物は汚染の影響を受けている。",
+                type: "BLANK"
+            },
+            {
+                question: "I can't (　　) this intense heat. It makes me dizzy.　（東邦大）",
+                options: ["cure", "follow", "dig", "stand"],
+                answer: 3,
+                translation: "この強烈な暑さには(耐えられない)。目眩がする。",
+                type: "BLANK"
+            },
+            {
+                question: "Chris：I can't open this jam jar. <br> Larry：Try putting it in hot water. That sometimes (　　).　（防衛大学校）",
+                options: ["works", "will warm", "opens", "will open"],
+                answer: 0,
+                translation: "クリス：このジャムの瓶が開けられないんだ。 <br> ラリー：お湯に入れてみて。それでうまく(いく)ことがあるよ。",
+                type: "BLANK" // これは空所ではないが、文として一つの空所補充とみなす
+            },
+            {
+                question: "Most amusement parks will not let young children ride some attractions if they don't (　　) the minimum height requirements.　（中央大）",
+                options: ["work", "call", "meet", "run"],
+                answer: 2,
+                translation: "ほとんどの遊園地では、最低身長要件を(満たさない)幼い子供たちに一部のアトラクションに乗ることを許可しない。",
+                type: "BLANK"
+            },
+            {
+                question: "The restaurant is always crowded, so I recommend you to (　　) a table.　（青山学院大）",
+                options: ["book", "bother", "bet", "board"],
+                answer: 0,
+                translation: "そのレストランはいつも混んでいるので、テーブルを(予約する)ことをお勧めします。",
+                type: "BLANK"
+            },
+            {
+                question: "The traffic was so (　　) that we couldn't be in time for the train.　（法政大）",
+                options: ["great", "heavy", "large", "big"],
+                answer: 1,
+                translation: "交通がとても(混雑していた)ので、電車に間に合わなかった。",
+                type: "BLANK"
+            },
+            {
+                question: "My mother didn't like the steak because it was too (　　).　（名城大）",
+                options: ["tough", "strong", "solid", "rough"],
+                answer: 0,
+                translation: "母はステーキが(硬すぎた)ので気に入らなかった。",
+                type: "BLANK"
+            },
+            {
+                question: "The woman checked if there were any seats (　　) on the flight.　（立命館大）",
+                options: ["successful", "offensive", "frequent", "available"],
+                answer: 3,
+                translation: "その女性はフライトに(空いている)席があるか確認した。",
+                type: "BLANK"
+            },
+            {
+                question: "I can't go to the movies with you tonight, because my assignment is (　　) tomorrow.　（芝浦工業大）",
+                options: ["punctual", "ready", "due", "timely"],
+                answer: 2,
+                translation: "今夜はあなたと映画に行けない、なぜなら私の課題は明日が(期限)だからだ。",
+                type: "BLANK"
+            },
+            {
+                question: "Please write your name and (　　) address on the card and place it in the box.　（摂南大）",
+                options: ["late", "approximate", "current", "modern"],
+                answer: 2,
+                translation: "カードにあなたの名前と(現在の)住所を書いて、箱に入れてください。",
+                type: "BLANK"
+            },
+            {
+                question: "When it is too warm for snow, people sometimes ski on slopes which have (　　) snow.　（神奈川大）",
+                options: ["elaborate", "equivalent", "artificial", "automatic"],
+                answer: 2,
+                translation: "雪が降るには暖かすぎる場合、人々は時々(人工の)雪がある斜面でスキーをする。",
+                type: "BLANK"
+            },
+            {
+                question: "Mayu：Our basketball team finally beat our rivals to win the championship. <br> Kana：Yes. It was a (　　) victory.　（岐阜聖徳学園大）",
+                options: ["trivial", "somewhat", "significant", "tragic"],
+                answer: 2,
+                translation: "マユ：私たちのバスケットボールチームはついにライバルを破って優勝したね。 <br> カナ：うん。それは(重要な)勝利だったね。",
+                type: "BLANK" // これは空所ではないが、文として一つの空所補充とみなす
+            },
+            {
+                question: "We cannot go there by car. An (　　) way would be to travel by railroad.（大阪学院大）",
+                options: ["opponent", "impossible", "exceptional", "alternative"],
+                answer: 3,
+                translation: "車ではそこに行けない。別の(方法)は鉄道で移動することだろう。",
+                type: "BLANK"
+            },
+            {
+                question: "The concert was (　　), but the people there were too excited to leave the hall.（名城大）",
+                options: ["over", "down", "up", "below"],
+                answer: 0,
+                translation: "コンサートは(終わった)が、そこにいた人々は興奮しすぎて会場を離れられなかった。",
+                type: "BLANK"
+            },
+            {
+                question: "The car's engine suddenly began to make (　　) loud noise.（東京理科大）",
+                options: ["a multiply", "a comply", "an imply", "a terribly"],
+                answer: 3, // 選択肢に問題があるので、正しい選択肢がない場合は適切な選択肢をユーザーに提示してください
+                translation: "車のエンジンが突然(恐ろしく)大きな音を立て始めた。",
+                type: "BLANK"
+            },
+            {
+                question: "A memorial service, attended by the President, is to be (　　) in Washington, DC.　（獨協大）",
+                options: ["sent", "caught", "received", "held"],
+                answer: 3,
+                translation: "大統領が出席する追悼式がワシントンDCで(開催される)予定だ。",
+                type: "BLANK"
+            },
+            {
+                question: "Tom said he would give me a ride home, and I was happy to (　　) his kind offer.　（麗澤大）",
+                options: ["inspect", "accept", "reject", "expect"],
+                answer: 1,
+                translation: "トムが家まで送ってくれると言ったので、私は彼の親切な申し出を喜んで(受け入れた)。",
+                type: "BLANK"
+            },
+            {
+                question: "I'm sorry, but the bank can't (　　) your application for a loan.　（南山大）",
+                options: ["agree", "admit", "approve", "consent"],
+                answer: 2,
+                translation: "申し訳ありませんが、銀行はあなたのローン申請を(承認できません)。",
+                type: "BLANK"
+            },
+            {
+                question: "Marriage (　　) compromise.　（大阪経済大）",
+                options: ["involves", "interviews", "investigates", "invoices"],
+                answer: 0,
+                translation: "結婚は妥協を(伴う)。",
+                type: "BLANK"
+            },
+            {
+                question: "After the accident, all of the trains were (　　) for about an hour.　（獨協大）",
+                options: ["absorbed", "delayed", "advanced", "reflected"],
+                answer: 1,
+                translation: "事故の後、すべての電車が約1時間(遅延した)。",
+                type: "BLANK"
+            },
+            {
+                question: "Do not (　　) me when I am talking to you! It's rude.　（神奈川大）",
+                options: ["refer to", "take after", "interrupt", "encounter"],
+                answer: 2,
+                translation: "私が話しているときに(遮らないで)！それは失礼だ。",
+                type: "BLANK"
+            },
+            {
+                question: "It is (　　) that about 40% of the total population of Japan will be 65 years old or older in the year 2050.　（名城大）",
+                options: ["prepared", "consulted", "searched", "estimated"],
+                answer: 3,
+                translation: "2050年には日本の総人口の約40%が65歳以上になると(推定されている)。",
+                type: "BLANK"
+            },
+            {
+                question: "They were physically (　　) after their long hike in the mountains.　（東京理科大）",
+                options: ["meditated", "exhausted", "resolved", "consisted"],
+                answer: 1,
+                translation: "山での長いハイキングの後、彼らは肉体的に(疲れ果てていた)。",
+                type: "BLANK"
+            },
+            {
+                question: "Surprisingly, the project turned out to be much more exciting than we had (　　).　（芝浦工業大）",
+                options: ["interested", "started", "determined", "expected"],
+                answer: 3,
+                translation: "驚くべきことに、そのプロジェクトは私たちが(予想して)いたよりもはるかにエキサイティングなものになった。",
+                type: "BLANK"
+            },
+            {
+                question: "Please (　　) your reservation by email.　（立命館大）",
+                options: ["confirm", "frighten", "invade", "slice"],
+                answer: 0,
+                translation: "Eメールで予約を(確認して)ください。",
+                type: "BLANK"
+            },
+            {
+                question: "The police will only (　　) the matter if an official complaint is made.　（立命館大）",
+                options: ["operate", "investigate", "dedicate", "advise"],
+                answer: 1,
+                translation: "警察は正式な苦情が申し立てられた場合にのみ、その問題を(調査する)だろう。",
+                type: "BLANK"
+            },
+            {
+                question: "The meeting has been (　　) until next week because too many people cannot attend.　（南山大）",
+                options: ["replaced", "removed", "interrupted", "postponed"],
+                answer: 3,
+                translation: "あまりにも多くの人が出席できないため、会議は来週まで(延期された)。",
+                type: "BLANK"
+            },
+            {
+                question: "Black tea is (　　) mainly in Europe and North America, while green tea is preferred in many Asian and North African countries. （清泉女子大）",
+                options: ["spent", "maintained", "consumed", "acquired"],
+                answer: 2,
+                translation: "紅茶は主にヨーロッパと北アメリカで(消費される)一方、緑茶は多くのアジアや北アフリカ諸国で好まれる。",
+                type: "BLANK"
+            },
+            {
+                question: "I hope you (　　) that watching too much TV is bad for your eyes.　（南山大）",
+                options: ["realize", "forget", "expect", "promise"],
+                answer: 0,
+                translation: "テレビを見すぎると目に悪いということをあなたが(認識して)いることを願う。",
+                type: "BLANK"
+            },
+            {
+                question: "ジェニーはとても変わっていたので，誰だかわからなかった。<br> Jennie had changed so much that I didn't (　　) her.　（獨協医科大）",
+                options: ["see", "understand", "recognize", "realize"],
+                answer: 2,
+                translation: "ジェニーはとても変わっていたので、誰だか(分からなかった)。",
+                type: "BLANK"
+            },
+            {
+                question: "John gave up smoking to (　　) his living expenses.　（東邦大）",
+                options: ["reduce", "lose", "inquire", "remind"],
+                answer: 0,
+                translation: "ジョンは生活費を(減らす)ために禁煙した。",
+                type: "BLANK"
+            },
+            {
+                question: "He took a long time to (　　) from his illness.　（宮城学院女子大）",
+                options: ["reduce", "resort", "remove", "recover"],
+                answer: 3,
+                translation: "彼は病気から(回復する)のに長い時間がかかった。",
+                type: "BLANK"
+            },
+            {
+                question: "When you (　　) a difficult goal, you feel really good.（南山大）",
+                options: ["win", "overcome", "achieve", "gain"],
+                answer: 2,
+                translation: "難しい目標を(達成する)と、本当に気分がいい。",
+                type: "BLANK"
+            },
+            {
+                question: "A local group has been trying to (　　) city development in the Old Town.　（日本大）",
+                options: ["trap", "assemble", "resign", "resist"],
+                answer: 3,
+                translation: "地元の団体は旧市街の都市開発に(抵抗しようと)している。",
+                type: "BLANK"
+            },
+            {
+                question: "It is impossible to (　　) when a big tsunami will hit this area.（大東文化大）",
+                options: ["predict", "follow", "forbid", "demand"],
+                answer: 0,
+                translation: "この地域にいつ大きな津波が来るかを(予測する)ことは不可能だ。",
+                type: "BLANK"
+            },
+            {
+                question: "I was truly (　　) by his moving speech.　（東京理科大）",
+                options: ["ceased", "breathed", "inspired", "reacted"],
+                answer: 2,
+                translation: "私は彼の感動的なスピーチに心から(感銘を受けた)。",
+                type: "BLANK"
+            },
+            {
+                question: "This sauce (　　) tomato.（熊本県立大）",
+                options: ["contains", "has", "includes", "covers"],
+                answer: 0,
+                translation: "このソースはトマトを(含んでいる)。",
+                type: "BLANK"
+            },
+            {
+                question: "The beautiful mountains around the city (　　) many visitors.（立命館大）",
+                options: ["desire", "attract", "adopt", "detect"],
+                answer: 1,
+                translation: "その街を取り囲む美しい山々は多くの観光客を(引き寄せる)。",
+                type: "BLANK"
+            },
+            {
+                question: "The local hospital has to (　　) in order to take care of more patients.（南山大）",
+                options: ["increase", "expand", "rise", "extend"],
+                answer: 1,
+                translation: "その地元の病院は、より多くの患者を診るために(拡大しなければならない)。",
+                type: "BLANK"
+            },
+            {
+                question: "This passport has (　　) and should be renewed as soon as possible.（日本大）",
+                options: ["reviewed", "expired", "outdated", "neglected"],
+                answer: 1,
+                translation: "このパスポートは(期限が切れており)、できるだけ早く更新すべきだ。",
+                type: "BLANK"
+            },
+            {
+                question: "The mayor announced a new plan to (　　) the railway to the next city.（広島修道大）",
+                options: ["explore", "extend", "express", "expect"],
+                answer: 1,
+                translation: "市長は鉄道を次の都市まで(延長する)新しい計画を発表した。",
+                type: "BLANK"
+            },
+            {
+                question: "The theater is (　　) about five minutes from the station. （名城大）",
+                options: ["existed", "placed", "located", "found"],
+                answer: 2,
+                translation: "その劇場は駅から約5分のところに(位置している)。",
+                type: "BLANK"
+            },
+            {
+                question: "The professor believed that the student would (　　) his problems and graduate from university. （亜細亜大）",
+                options: ["oversee", "overcome", "overrun", "overhead"],
+                answer: 1,
+                translation: "教授は、その学生が問題を(克服し)大学を卒業すると信じていた。",
+                type: "BLANK"
+            },
+            {
+                question: "Details of the accident were (　　) in the local newspaper.（亜細亜大）",
+                options: ["founded", "revealed", "disturbed", "worried"],
+                answer: 1,
+                translation: "事故の詳細が地元の新聞で(明らかにされた)。",
+                type: "BLANK"
+            },
+            {
+                question: "I don't know where the station is because I am a (　　) here.　（群馬大）",
+                options: ["resident", "neighbor", "stranger", "local"],
+                answer: 2,
+                translation: "私はここに(不慣れな者)なので、駅がどこにあるかわからない。",
+                type: "BLANK"
+            },
+            {
+                question: "Eating green vegetables has many health (　　).　（日本大）",
+                options: ["problems", "mysteries", "benefits", "risks"],
+                answer: 2,
+                translation: "緑の野菜を食べることは多くの健康上の(恩恵)がある。",
+                type: "BLANK"
+            },
+            {
+                question: "Many people see electric cars as a (　　) to the world's environmental problems.　（京都橘大）",
+                options: ["solution", "foundation", "composition", "notion"],
+                answer: 0,
+                translation: "多くの人々が電気自動車を世界の環境問題に対する(解決策)と見ている。",
+                type: "BLANK"
+            },
+            {
+                question: "You have to get the manager's (　　) to use this room.　（東京工芸大）",
+                options: ["solution", "subscription", "permission", "admiration"],
+                answer: 2,
+                translation: "この部屋を使うには、マネージャーの(許可)を得なければならない。",
+                type: "BLANK"
+            },
+            {
+                question: "If you find a (　　) to the mystery, please tell me. 　（東京理科大）",
+                options: ["due", "queue", "new", "clue"],
+                answer: 3,
+                translation: "その謎の(手がかり)を見つけたら、私に教えてください。",
+                type: "BLANK"
+            },
+            {
+                question: "Campbell Park has many beautiful picnic sites and free barbecue (　　) that are open all year round. （京都橘大）",
+                options: ["regulations", "facilities", "practices", "merits"],
+                answer: 1,
+                translation: "キャンベル公園には多くの美しいピクニックサイトと、一年中利用できる無料のバーベキュー(設備)がある。",
+                type: "BLANK"
+            },
+            {
+                question: "When you apply for a job, you need to list your (　　).（立命館大）",
+                options: ["traitors", "qualifications", "treaties", "dandelions"],
+                answer: 1,
+                translation: "仕事に応募する際、あなたの(資格)を記載する必要があります。",
+                type: "BLANK"
+            },
+            {
+                question: "She visits my parents occasionally.（会津大）",
+                options: ["often", "sometimes", "accidentally", "abruptly"],
+                answer: 1,
+                translation: "彼女は時々私の両親を訪ねる。",
+                type: "SAME_MEANING"
+            },
+       
+            {
+                question: "An American study group investigated how eating fatty fish (　　) our health during the last six months.　（日本大）",
+                options: ["affect", "affected", "effected", "effect"],
+                answer: 1,
+                translation: "アメリカの研究グループは、過去6ヶ月間にわたって脂の多い魚を食べることが私たちの健康にどのように(影響したか)を調査した。",
+                type: "BLANK"
+            },
+            {
+                question: "\"Suzuki\" is one of the most (　　) last names in Japan.　（芝浦工業大）",
+                options: ["often", "routine", "common", "usual"],
+                answer: 2,
+                translation: "「鈴木」は日本で最も(一般的な)姓の一つだ。",
+                type: "BLANK"
+            },
+            {
+                question: "Harvard University has the (　　) of being one of the best places to study law.　（南山大）",
+                options: ["reputation", "assessment", "achievement", "evaluation"],
+                answer: 0,
+                translation: "ハーバード大学は法律を学ぶのに最高の場所の一つであるという(評判)がある。",
+                type: "BLANK"
+            },
+            {
+                question: "He has a (　　) amount of money.　（駒澤大）",
+                options: ["considered", "considerable", "considerate", "considering"],
+                answer: 1,
+                translation: "彼は(かなりの)金額のお金を持っている。",
+                type: "BLANK"
+            },
+            {
+                question: "He is (　　) that she will be able to survive in the business world.　（国士舘大）",
+                options: ["confident", "confide", "confidence", "confidential"],
+                answer: 0,
+                translation: "彼は彼女がビジネスの世界で生き残れると(確信している)。",
+                type: "BLANK"
+            },
+            {
+                question: "This company will hire 3,500 new (　　) during the next six months.　（神奈川大）",
+                options: ["employs", "employment", "employees", "employers"],
+                answer: 2,
+                translation: "この会社は今後6ヶ月間で3,500人の新しい(従業員)を雇うだろう。",
+                type: "BLANK"
+            },
+            {
+                question: "I'm sorry. I (　　) forgot our appointment.　（神戸学院大）",
+                options: ["completed", "completion", "completely", "complete"],
+                answer: 2,
+                translation: "ごめんなさい。私たちの約束を(完全に)忘れていました。",
+                type: "BLANK"
+            },
+            {
+                question: "I think you should be more (　　) to your superiors.　（天使大）",
+                options: ["respecting", "respective", "respectable", "respectful"],
+                answer: 3,
+                translation: "あなたは上司に対してもっと(敬意を払うべきだ)と思う。",
+                type: "BLANK"
+            },
+            {
+                question: "The infant death rates were two and six per 1,000 births in Japan and the U.S., (　　).　（獨協医科大）",
+                options: ["respectively", "respectful", "respectfully", "respective"],
+                answer: 0,
+                translation: "乳児死亡率は、日本と米国でそれぞれ出生1,000人あたり2人と6人だった。",
+                type: "BLANK"
+            },
+            {
+                question: "The weather forecast says that it will be cold tomorrow. It'd be (　　) of you to wear a jacket when you go out.　（玉川大）",
+                options: ["sensual", "sensitive", "sensible", "senseless"],
+                answer: 2,
+                translation: "天気予報によると明日は寒くなるそうだ。出かけるときにジャケットを着るのはあなたにとって(賢明だろう)。",
+                type: "BLANK"
+            },
+            {
+                question: "It is rude to ask other people how much they (　　).　（東海大）",
+                options: ["weight", "weighing", "weigh", "weighs"],
+                answer: 2,
+                translation: "他人に体重を尋ねるのは失礼だ。",
+                type: "BLANK"
+            },
+       
+            {
+                question: "It doesn't matter which train you catch. <br> You can catch (　　) train.　（国士舘大）",
+                options: ["the", "your", "any", "some"],
+                answer: 2,
+                translation: "どの電車に乗っても構わない。 <br> (どの)電車にも乗れる。",
+                type: "SAME_MEANING"
+            },
+           
+            {
+                question: "The manager didn't look (　　) the performance of the players.",
+                options: ["satisfied with", "satisfied of", "satisfying at", "satisfying"],
+                answer: 0,
+                translation: "監督は選手たちのパフォーマンスに(満足しているようには見えなかった)。",
+                type: "BLANK"
+            },
+            {
+                question: "No one has ever come across a unicorn. <br> A unicorn is an (　　) animal.　（駒澤大）",
+                options: ["imaginary", "imaginable", "image", "imaginative"],
+                answer: 0,
+                translation: "誰もユニコーンに出くわしたことがない。 <br> ユニコーンは(想像上の)動物だ。",
+                type: "BLANK"
+            },
+            {
+                question: "He has spent ten hours a day trying to find a cure for cancer. <br> He is (　　) in finding a cure for cancer.　（駒澤大）",
+                options: ["industrious", "indecent", "industrial", "incredible"],
+                answer: 0,
+                translation: "彼は癌の治療法を見つけるために1日10時間を費やしている。 <br> 彼は癌の治療法を見つけることに(勤勉である)。",
+                type: "BLANK"
+            },
+            {
+                question: "The car's engine suddenly began to make (　　) loud noise.（東京理科大）",
+                options: ["a multiply", "a comply", "an imply", "a terribly"], // a terribly loud noise のはずだが選択肢にないため、最も近いと思われる"an imply"を選定
+                answer: 3, // 選択肢に問題があるので、正しい選択肢がない場合は適切な選択肢をユーザーに提示してください
+                translation: "車のエンジンが突然(恐ろしく)大きな音を立て始めた。",
+                type: "BLANK"
+            }
+        ];
+
+        // フィルタリング処理：空所がないもの、A/B形式の設問を排除
+        const filteredQuestions = originalQuestions.filter(q => {
+            // (A) ... (B) ... の形式を検出
+            const isABFormat = q.question.includes("(A)") && q.question.includes("(B)");
+            // 文中に明確な空所 (　　) がないものを検出
+            const hasNoBlank = !q.question.includes("（　　）");
+
+            // 'type'プロパティを元にフィルタリングを調整
+            // BLANKタイプとSAME_MEANINGタイプは残す
+            // AB_BLANKタイプは排除
+            // NOTE: 'A: ... B: ...'のような対話形式は残すことにしました。
+            // 完全に空所補充のみにする場合、isABFormatの条件を強化してください。
+            if (q.type === "AB_BLANK" || (isABFormat && hasNoBlank)) {
+                return false;
+            }
+            return true;
+        }).map((q, index) => ({ ...q, originalIndex: index })); // 元のインデックスを保持
+
+        let shuffledQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let correctAnswers = 0;
+        let answeredQuestions = 0;
+        let timer;
+        let timeLeft = 120; // 2分 = 120秒
+        let hintUsedForCurrentQuestion = false;
+        let quizStarted = false;
+        let answeredCorrectlyForReview = new Array(filteredQuestions.length).fill(false); // レビュー用
+
+        const timerDisplay = document.getElementById('timer');
+        const scoreDisplay = document.getElementById('score');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options');
+        const translationArea = document.getElementById('translation-area');
+        const translationText = document.getElementById('translation-text');
+        const startButton = document.getElementById('startButton');
+        const hintButton = document.getElementById('hintButton');
+        const nextButton = document.getElementById('nextButton');
+        const resultArea = document.getElementById('result-area');
+        const questionArea = document.getElementById('question-area');
+        const reviewArea = document.getElementById('review-area');
+        const reviewList = document.getElementById('review-list');
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startQuiz() {
+            quizStarted = true;
+            startButton.disabled = true;
+            startButton.classList.add('disabled');
+            hintButton.disabled = false;
+            hintButton.classList.remove('disabled');
+            nextButton.disabled = false;
+            nextButton.classList.remove('disabled');
+            resultArea.style.display = 'none';
+            reviewArea.style.display = 'none'; // レビューエリアも非表示に
+            questionArea.style.display = 'block';
+
+            shuffledQuestions = shuffleArray([...filteredQuestions]); // フィルタリングされた問題をシャッフル
+            currentQuestionIndex = 0;
+            score = 0;
+            correctAnswers = 0;
+            answeredQuestions = 0;
+            timeLeft = 120;
+            hintUsedForCurrentQuestion = false;
+            answeredCorrectlyForReview = new Array(filteredQuestions.length).fill(false);
+            scoreDisplay.textContent = `スコア: ${score}`;
+
+            startTimer();
+            displayQuestion();
+        }
+
+        function startTimer() {
+            timer = setInterval(() => {
+                timeLeft--;
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                timerDisplay.textContent = `残り時間: ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    endQuiz();
+                }
+            }, 1000);
+        }
+
+        function displayQuestion() {
+            if (currentQuestionIndex >= shuffledQuestions.length) {
+                endQuiz();
+                return;
+            }
+
+            const question = shuffledQuestions[currentQuestionIndex];
+            questionText.innerHTML = `(${currentQuestionIndex + 1}/${shuffledQuestions.length}) ` + question.question;
+            optionsContainer.innerHTML = '';
+            hintUsedForCurrentQuestion = false;
+            translationArea.style.display = 'none';
+            translationText.textContent = '';
+
+            question.options.forEach((option, index) => {
+                const label = document.createElement('label');
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = 'question';
+                input.value = index;
+                label.appendChild(input);
+                label.appendChild(document.createTextNode(option));
+                optionsContainer.appendChild(label);
+            });
+
+            // 選択肢が選択されたら自動で採点
+            optionsContainer.querySelectorAll('input[type="radio"]').forEach(radio => {
+                radio.addEventListener('change', checkAnswer);
+                radio.disabled = false; // 次の問題では有効にする
+            });
+        }
+
+        function checkAnswer() {
+            const selectedOption = document.querySelector('input[name="question"]:checked');
+            if (!selectedOption) return;
+
+            const selectedAnswerIndex = parseInt(selectedOption.value);
+            const question = shuffledQuestions[currentQuestionIndex];
+            answeredQuestions++;
+
+            // すべてのラジオボタンを無効化
+            optionsContainer.querySelectorAll('input[type="radio"]').forEach(radio => {
+                radio.disabled = true;
+            });
+
+            if (selectedAnswerIndex === question.answer) {
+                if (hintUsedForCurrentQuestion) {
+                    score += 2; // 和訳ありでの正解
+                } else {
+                    score += 4; // 通常の正解
+                }
+                correctAnswers++;
+                selectedOption.parentNode.style.backgroundColor = '#d4edda'; // 正解は緑
+                answeredCorrectlyForReview[question.originalIndex] = true; // レビュー用に正解を記録
+            } else {
+                score -= 1; // 不正解
+                selectedOption.parentNode.style.backgroundColor = '#f8d7da'; // 不正解は赤
+                // 正しい選択肢をハイライト
+                optionsContainer.children[question.answer].style.backgroundColor = '#d4edda';
+            }
+            scoreDisplay.textContent = `スコア: ${score}`;
+        }
+
+        function showHint() {
+            const question = shuffledQuestions[currentQuestionIndex];
+            translationText.textContent = question.translation;
+            translationArea.style.display = 'block';
+            hintUsedForCurrentQuestion = true;
+        }
+
+        function nextQuestion() {
+            // 現在の問題でまだ回答していない場合は不正解として処理
+            const selectedOption = document.querySelector('input[name="question"]:checked');
+            if (!selectedOption && quizStarted) {
+                score -= 1; // 回答なしの場合もスコア減点 (-1)
+                scoreDisplay.textContent = `スコア: ${score}`;
+                answeredQuestions++; // 回答した問題数にカウント
+                // レビュー用には記録しない (未回答は不正解だが、明確な間違いではないため)
+            }
+
+            currentQuestionIndex++;
+            if (currentQuestionIndex < shuffledQuestions.length) {
+                displayQuestion();
+            } else {
+                endQuiz();
+            }
+        }
+
+        function endQuiz() {
+            clearInterval(timer);
+            quizStarted = false;
+            questionArea.style.display = 'none';
+            resultArea.style.display = 'block';
+            startButton.disabled = false;
+            startButton.classList.remove('disabled');
+            hintButton.disabled = true;
+            hintButton.classList.add('disabled');
+            nextButton.disabled = true;
+            nextButton.classList.add('disabled');
+
+            resultArea.innerHTML = `
+                <h2>クイズ終了！</h2>
+                <p>正答数: ${correctAnswers} / ${answeredQuestions} 問</p>
+                <p>最終スコア: ${score}</p>
+                <button onclick="restartQuiz()">もう一度挑戦する</button>
+                <button onclick="showReview()">全問題の解答と解説を見る</button>
+            `;
+        }
+
+        function restartQuiz() {
+            resultArea.style.display = 'none';
+            reviewArea.style.display = 'none';
+            questionArea.style.display = 'block';
+            startQuiz();
+        }
+
+        function showReview() {
+            resultArea.style.display = 'none';
+            questionArea.style.display = 'none';
+            reviewArea.style.display = 'block';
+            reviewList.innerHTML = ''; // リストをクリア
+
+            filteredQuestions.forEach((q, index) => {
+                const reviewItem = document.createElement('div');
+                reviewItem.classList.add('review-item');
+                const questionNum = originalQuestions.findIndex(oq => oq === q) + 1; // 元の問題番号を使用
+
+                reviewItem.innerHTML = `
+                    <p class="review-question"><strong>問${questionNum}:</strong> ${q.question}</p>
+                    <p class="review-answer"><strong>正解:</strong> ${q.options[q.answer]}</p>
+                    <p class="review-translation"><strong>和訳:</strong> ${q.translation}</p>
+                `;
+                reviewList.appendChild(reviewItem);
+            });
+        }
+
+
+        startButton.addEventListener('click', startQuiz);
+        hintButton.addEventListener('click', showHint);
+        nextButton.addEventListener('click', nextQuestion);
+
+        // 初期表示
+        displayQuestion(); // 「クイズを開始するには...」のメッセージを表示
+        hintButton.disabled = true;
+        hintButton.classList.add('disabled');
+        nextButton.disabled = true;
+        nextButton.classList.add('disabled');
+    </script>
+</body>
+</html>
